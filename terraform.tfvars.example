@@ -1,0 +1,78 @@
+# Обязательно проверьте регион, где находятся ваши VM.
+aws_region = "us-east-1"
+
+# AMI id берите из старой VM: EC2 -> Instances -> Instance details -> AMI ID
+ami_id = "ami-0123456789abcdef0"
+
+# Если AMI не находится поиском (например, приватный AMI из другого аккаунта),
+# укажите owner id или оставьте aws-marketplace/amazon.
+# ami_owners = ["self", "amazon", "aws-marketplace"]
+
+# Network
+subnet_id                    = "subnet-0123456789abcdef0"
+associate_public_ip_address  = true
+key_name                     = "base-key"
+# iam_instance_profile        = "my-instance-profile"
+
+# Security Group
+# Вариант A (рекомендую): создать отдельную SG под кластер и разрешить intra-SG трафик.
+create_security_group       = true
+security_group_name_prefix  = "vm-k8s-"
+vpc_security_group_ids      = []
+
+# ВАЖНО: НЕ открывайте "All traffic 0.0.0.0/0" в проде.
+security_group_ingress_rules = [
+  {
+    description = "Intra-cluster"
+    protocol    = "-1"
+    from_port   = 0
+    to_port     = 0
+    self        = true
+  },
+  {
+    description = "SSH from admin IP"
+    protocol    = "tcp"
+    from_port   = 22
+    to_port     = 22
+    cidr_blocks = ["203.0.113.10/32"]
+  }
+]
+
+# Вариант B: использовать существующие SG (если create_security_group=false, список должен быть не пустой)
+# create_security_group  = false
+# vpc_security_group_ids = ["sg-0123456789abcdef0"]
+
+# Flavors (шаблонные параметры)
+flavors = {
+  worker = {
+    instance_type       = "t2.medium" # 2 vCPU / 4 GiB
+    root_volume_size_gb = 40
+  }
+  master = {
+    instance_type       = "t2.medium" # 2 vCPU / 4 GiB
+    root_volume_size_gb = 60
+  }
+}
+
+# Nodes (конкретные VM)
+nodes = {
+  "vm-k8s-w3" = {
+    role   = "worker"
+    flavor = "worker"
+  }
+  "vm-k8s-w4" = {
+    role   = "worker"
+    flavor = "worker"
+  }
+  "vm-k8s-m2" = {
+    role       = "master"
+    flavor     = "master"
+    attach_eip = true
+  }
+}
+
+tags = {
+  ManagedBy = "terraform"
+  Project   = "heritage"
+}
+
